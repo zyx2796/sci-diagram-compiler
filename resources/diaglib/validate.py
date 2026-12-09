@@ -251,6 +251,11 @@ def run(spec, layout, emit_report, materials, outdir, style, extra=None):
             group="geometric", blocking=True)
 
         diag = layout.get("diagnostics") or {}
+        hits = (emit_report or {}).get("edge_label_hits") or []
+        add("edge_labels_clear_nodes", not hits, "关系标签没有被实体框压住",
+            "关系标签均在框外" if not hits else "; ".join(hits[:4]),
+            group="geometric", blocking=True)
+
         add("layout_crossings", (diag.get("crossings") or 0) <= max(2, len(spec["edges"]) // 3),
             "连线交叉数在可读范围内",
             "相邻层交叉 %s 次（分层 %s）" % (diag.get("crossings"), diag.get("ranks")),
@@ -268,6 +273,16 @@ def run(spec, layout, emit_report, materials, outdir, style, extra=None):
         add("svg_text_editable", texts >= max(1, expected) and images == 0,
             "SVG 保留可编辑文字（非轮廓化、非位图）",
             "%d 个 <text> 元素、%d 个内嵌位图" % (texts, images))
+        # A declared annotation (dose, time point, condition) that never reaches
+        # the canvas is a silent content loss: check the string is really drawn.
+        ann = [a["text"] for a in spec["annotations"] if a.get("text")]
+        flat = content.replace("&#10;", " ")
+        missing_ann = [t for t in ann if t[:12] not in flat and t not in flat]
+        add("annotations_drawn", not missing_ann,
+            "声明的标注（条件/剂量/时间点）确实画进了图里",
+            "未声明标注" if not ann else
+            ("%d 条标注全部落到图面" % len(ann) if not missing_ann
+             else "未绘制：%s" % "; ".join(missing_ann[:3])), group="export")
         add("svg_structure_ids", content.count(' id="') >= max(3, len(spec["nodes"])),
             "SVG 每个元素都有 id（可在矢量软件中单独选中）",
             "%d 个带 id 的元素" % content.count(' id="'), blocking=False)

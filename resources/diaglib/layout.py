@@ -90,6 +90,24 @@ def _back_edges(spec):
     return back, in_edges, out_edges
 
 
+def _inhibitors_share_rank(spec, rank, back):
+    """A pure inhibitor sits on its target's layer, not upstream of everything.
+
+    A20 inhibiting TRAF2 has no incoming edge, so plain longest-path ranking puts
+    it at the top of the figure, where it reads as an upstream stimulus. Moving it
+    beside the target makes the T-bar a short horizontal stroke and states the
+    relation the way the material does.
+    """
+    intra = [e for e in spec["edges"] if (e["from"], e["to"]) not in back]
+    for nid in list(rank):
+        outs = [e for e in intra if e["from"] == nid]
+        ins = [e for e in intra if e["to"] == nid]
+        if not ins and len(outs) == 1 and outs[0]["type"] in (
+                "inhibition", "modification", "association"):
+            rank[nid] = rank[outs[0]["to"]]
+    return rank
+
+
 def _global_ranks(spec, back):
     ids = [n["id"] for n in spec["nodes"]]
     rank = {nid: 0 for nid in ids}
@@ -103,7 +121,7 @@ def _global_ranks(spec, back):
                 changed = True
         if not changed:
             break
-    return rank
+    return _inhibitors_share_rank(spec, rank, back)
 
 
 def _banded_ranks(spec, back):
@@ -246,7 +264,10 @@ def layout(spec, style):
             label = same_rank_edges.get(tuple(sorted((ids_r[i], ids_r[i + 1]))))
             need = style["node_gap"]
             if label:
-                need = max(need, geom.text_width(label, style["font_size_pt"] * 0.8) + 12.0)
+                # The em table is tuned for prose, and long latin words set in the
+                # real font run wider; 1.3 keeps the label off both boxes.
+                need = max(need, geom.text_width(label, style["font_size_pt"] * 0.8) * 1.3
+                           + 12.0)
             gaps.append(need)
         rank_gaps[r] = gaps
         rank_w[r] = sum(metrics[n["id"]]["w"] for n in nodes_r) + sum(gaps)
@@ -448,10 +469,23 @@ def layout(spec, style):
         if items:
             legend.update(_layout_legend(items, style, margin, avail_w))
 
+    # ---- annotations: conditions, doses, time points -------------------------
+    # These are declared facts (10 ng/mL, 6 h) that belong on the figure, not only
+    # in the evidence table. Drawn as a footnote block under the diagram.
+    note = {"lines": [], "x": margin, "y": 0.0, "w": avail_w, "h": 0.0,
+            "size_pt": round(max(6.5, style["font_size_pt"] * 0.8), 2)}
+    ann_texts = [a["text"] for a in spec["annotations"] if a.get("text")]
+    if ann_texts:
+        note["lines"] = geom.wrap_text("；".join(ann_texts), note["w"], note["size_pt"])
+        note["h"] = len(note["lines"]) * note["size_pt"] * 1.4
+    note_h = note["h"] + (13.0 if note["lines"] else 0.0)
+
     legend_h = (legend["h"] + 12.0) if legend["items"] else 0.0
-    canvas_h = content_bottom + legend_h + margin
+    canvas_h = content_bottom + note_h + legend_h + margin
     if style["height_mm"]:
         canvas_h = max(canvas_h, style["height_mm"] * pt_per_mm)
+    if note["lines"]:
+        note["y"] = canvas_h - margin - legend_h - note["h"] - 1.0
     if legend["items"]:
         legend["y"] = canvas_h - margin - legend["h"]
 
@@ -462,6 +496,7 @@ def layout(spec, style):
         "nodes": nodes,
         "groups": groups,
         "edges": edges,
+        "note": note,
         "legend": legend,
         "layers": layers,
         "banded": has_bands,

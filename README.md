@@ -95,17 +95,17 @@ python3 "$S/finalize.py" --case ./input/case.json --output ./out --work ./work
    避免引导线穿框。标签位置按路径长度取点，同层标签自动撑开层内间距。
 4. **绘制**（`diaglib/mplout.py` / `svgout.py`）：一次渲染产出三格式；渲染后**实测**每个文本 artist 的
    `get_window_extent` 反算是否越出节点框，而不是靠字宽估算。
-5. **校验**（`diaglib/validate.py`）：语义、几何、导出三组共 22 项检查，分成 15 项阻断与 7 项提示；
+5. **校验**（`diaglib/validate.py`）：语义、几何、导出三组共 24 项检查，分成 17 项阻断与 7 项提示；
    阻断项未过则 `status=partial` 并列出 `blocking_failures`。
 6. **合同绑定**（`finalize.py`）：把 `output_contract` 的字段名按语义映射到真实产物，
    绑定不上就留空并进 `unresolved_contract_fields`，**绝不填占位符**。
 
 ## 检查表
 
-阻断项（任一不过 → `partial`，共 15 项）：`spec_loaded`、`edges_resolve`、`entities_grounded`、
+阻断项（任一不过 → `partial`，共 17 项）：`spec_loaded`、`edges_resolve`、`entities_grounded`、
 `numbers_grounded`、`legend_matches_draw`、`legend_matches_data`、`chart_data_read`、`no_node_overlap`、
-`text_fits`、`in_canvas`、`edges_clear_nodes`、`svg_text_editable`、`pdf_valid`、`pdf_fonts_embedded`、
-`png_valid`。
+`text_fits`、`in_canvas`、`edges_clear_nodes`、`edge_labels_clear_nodes`、`svg_text_editable`、
+`annotations_drawn`、`pdf_valid`、`pdf_fonts_embedded`、`png_valid`。
 
 提示项（进 `uncertainty`，不阻断，共 7 项）：`source_quotes_found`、`sources_declared`、`layout_crossings`、
 `svg_structure_ids`、`svg_layers`、`pdf_text_selectable`、`chart_axes_labelled`。其中 `source_quotes_found`

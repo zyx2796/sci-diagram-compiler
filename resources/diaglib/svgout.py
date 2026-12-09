@@ -192,6 +192,15 @@ def emit(layout, spec, style, outdir, stem="figure", font=None, formats=("svg",)
                escape(it["label"])))
     add('</g>')
 
+    note = layout.get("note") or {}
+    if note.get("lines"):
+        add('<g id="layer-annotations">')
+        for i, line in enumerate(note["lines"]):
+            add('<text x="%s" y="%s" font-family="%s" font-size="%s" fill="#333333">%s</text>'
+                % (_num(note["x"]), _num(note["y"] + (i + 0.82) * note["size_pt"] * 1.4),
+                   escape(family), _num(note["size_pt"]), escape(line)))
+        add('</g>')
+
     if layout.get("title"):
         tx, ty = layout["title_pos"]
         add('<g id="layer-title"><text x="%s" y="%s" font-family="%s" font-size="%s" '

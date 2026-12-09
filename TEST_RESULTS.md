@@ -92,8 +92,8 @@ python3 resources/finalize.py --case ./input/case.json --output ./out --work ./w
  "unresolved_contract_fields": [], "blocking_failures": []}
 ```
 
-产物实测：`figure.svg` 11.5 KB / 13 个 `<text>` / 0 个 `<image>`；`figure.pdf` 24.3 KB / 4 个
-TrueType 子集字体流；`figure.png` 1889×1480 px @400 dpi（= 120 × 94 mm）；19 项检查全过。
+产物实测：`figure.svg` 11.4 KB / 13 个 `<text>` / 0 个 `<image>`；`figure.pdf` 24.3 KB / 4 个
+TrueType 子集字体流；`figure.png` 1889×1391 px @400 dpi（= 120 × 88 mm）；21 项检查全过。
 
 bug 修复记录（都由图面目视复核或断言暴露，已改）：
 
@@ -105,6 +105,10 @@ bug 修复记录（都由图面目视复核或断言暴露，已改）：
 | 无 matplotlib 时正文用了显示字体 `AGENCYB` | 缺 matplotlib 的字体清单时，目录遍历按文件名排序取首个 | 目录遍历里优先正文字体族（DejaVu/Arial/Helvetica…），显示字体降到最后 |
 | PDF 未嵌字体却不算失败 | `pdf_fonts_embedded` 是提示项 | 改为阻断项（期刊常见硬性要求） |
 | `result.json` 里数据绑定只有合同字段名可查 | 只按合同字段映射 | 像 `entity_relation_table` 一样原生暴露 `chart_binding` |
+| 声明的标注 `10 ng/mL, 6 h` 根本没画进图 | `annotations` 只被归一化、从未被绘制 | 排成脚注块画进图面，并加 `annotations_drawn` 阻断项（声明了就必须上屏） |
+| 无分区的图把 A20 排到最顶层，读成上游刺激 | 抑制剂同层规则只在分区模式下生效 | 提到全局分层：无入边、只有一条抑制边的实体放到靶点同层 |
+| 关系标签 `deubiquitinates` 被方框截断 | 层内间距按字宽表估算，长拉丁词偏窄 | 估算乘 1.3 安全系数；渲染后实测每个标签包围盒，压框即 `edge_labels_clear_nodes` 阻断 |
+| 注释块紧贴分区虚线边框 | 预留间距只有 8pt | 放宽到 13pt |
 
 ## 如何复现
 

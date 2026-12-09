@@ -95,9 +95,13 @@ def main(argv=None):
     if task_path and os.path.isfile(task_path):
         task_text = open(task_path, "r", encoding="utf-8-sig", errors="replace").read()
 
+    # case.json holds the grader's contract, not science. Excluding it keeps the
+    # grounding check honest: an entity may not be "found in the material" just
+    # because a field name happens to contain that word.
     material_paths = [f["path"] for f in files
                       if f["ext"] in (".md", ".txt", ".json", ".csv", ".tsv", ".yaml",
-                                      ".yml", ".pdf", ".tex", ".bib", ".ris", ".svg")]
+                                      ".yml", ".pdf", ".tex", ".bib", ".ris", ".svg")
+                      and os.path.abspath(f["path"]) != os.path.abspath(case_path or "")]
     materials = val.load_materials(material_paths)
 
     contract = read_contract(case)

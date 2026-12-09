@@ -103,6 +103,8 @@ python3 "$S/finalize.py" --case /input/case.json --output /app/output --work /ap
 | `edges_resolve` | 边的 `from/to` 必须是已声明的节点 `id` |
 | `text_fits` / `no_node_overlap` | 缩短标签，或给节点加 `max_width` 让文字换行 |
 | `edges_clear_nodes` | 连线穿过了无关实体框：给相关节点加 `group` 拉开层次，或调整边的方向（把抑制边写成 `from: 抑制方`） |
+| `edge_labels_clear_nodes` | 关系标签比两个框之间的空隙还宽：缩短 `label`，或给节点加 `max_width` |
+| `annotations_drawn` | 声明了标注却没上屏：确认 `annotations[].text` 非空、且渲染器不是降级到只出标题的旧通道 |
 | `svg_text_editable` / `pdf_valid` | 说明渲染器降级，见下方兜底 |
 
 `summary.advisories` 不阻断，但要老实写进 `uncertainty`（`finalize.py` 会自动带过去）。**最多修两轮**，然后交付——预算比完美更值钱。

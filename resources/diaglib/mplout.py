@@ -108,6 +108,7 @@ def emit(layout, spec, style, outdir, stem="figure", formats=("svg", "pdf", "png
                 style="italic", zorder=1.2).set_gid("group-label-%s" % g["id"])
 
     # ---- edges --------------------------------------------------------------
+    edge_labels = []
     for e in layout["edges"]:
         color = palette[0] if e["type"] == "activation" else (
             palette[1] if e["type"] == "inhibition" else _dim(palette[7], 0.35))
@@ -163,6 +164,7 @@ def emit(layout, spec, style, outdir, stem="figure", formats=("svg", "pdf", "png
                         bbox=dict(boxstyle="round,pad=0.18", facecolor=style["background"],
                                   edgecolor="none"))
             t.set_gid("edge-label-%s-%s" % (e["from"], e["to"]))
+            edge_labels.append((e["from"], e["to"], t))
 
     # ---- nodes --------------------------------------------------------------
     actual_text = {}
@@ -262,6 +264,13 @@ def emit(layout, spec, style, outdir, stem="figure", formats=("svg", "pdf", "png
                 family=family, va="center", ha="left", zorder=6,
                 color="#222222").set_gid("legend-%s" % kind.replace(":", "-"))
 
+    # ---- annotations (conditions, doses, time points) ------------------------
+    note = layout.get("note") or {}
+    for i, line in enumerate(note.get("lines") or []):
+        ax.text(note["x"], note["y"] + (i + 0.82) * note["size_pt"] * 1.4, line,
+                fontsize=note["size_pt"], family=family, ha="left", va="baseline",
+                zorder=6, color="#333333").set_gid("annotation-%d" % i)
+
     # ---- title --------------------------------------------------------------
     if layout.get("title"):
         tx, ty = layout["title_pos"]
@@ -294,6 +303,29 @@ def emit(layout, spec, style, outdir, stem="figure", formats=("svg", "pdf", "png
         except Exception:
             continue
 
+    # Edge labels are measured too: a label wider than the gap between two nodes
+    # gets clipped by a box outline, which is invisible in the spec but obvious
+    # on the page. Reported instead of guessed.
+    label_hits = []
+    label_boxes = []
+    for frm, to, artist in edge_labels:
+        try:
+            bb = artist.get_window_extent(renderer=renderer)
+            (x0, y0) = inv.transform((bb.x0, bb.y0))
+            (x1, y1) = inv.transform((bb.x1, bb.y1))
+            box = [min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)]
+        except Exception:
+            continue
+        for nid, n in layout["nodes"].items():
+            if nid in (frm, to):
+                continue
+            nx, ny = n["cx"] - n["w"] / 2.0, n["cy"] - n["h"] / 2.0
+            if (box[0] < nx + n["w"] and box[0] + box[2] > nx and
+                    box[1] < ny + n["h"] and box[1] + box[3] > ny):
+                label_hits.append("%s→%s 的标签压到 %s" % (frm, to, nid))
+        label_boxes.append({"from": frm, "to": to,
+                            "bbox": [round(v, 2) for v in box]})
+
     # ---- save ---------------------------------------------------------------
     written = {}
     base = os.path.join(outdir, stem)
@@ -316,5 +348,7 @@ def emit(layout, spec, style, outdir, stem="figure", formats=("svg", "pdf", "png
                  "status": (font or {}).get("status", "ok")},
         "renderer": "matplotlib",
         "measured": measured,
+        "edge_label_hits": label_hits,
+        "edge_label_boxes": label_boxes,
         "canvas_pt": [round(canvas_w, 2), round(canvas_h, 2)],
     }

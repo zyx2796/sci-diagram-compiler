@@ -94,11 +94,11 @@ python3 "$S/finalize.py" --case ./input/case.json --output ./out --work ./work
 `out/` 目录：
 
 ```
-figure.svg    11.5 KB   13 个 <text> 元素，0 个 <image>，节点带 data-entity
+figure.svg    11.4 KB   13 个 <text> 元素，0 个 <image>，节点带 data-entity
 figure.pdf    24.3 KB   4 个 TrueType 子集字体流（/FontFile2），文字可选中
-figure.png    79.1 KB   1889 × 1480 px @400 dpi（= 120 × 94 mm）
-result.json             合同字段全部落实，19 项检查全过
-REPORT.md               人读报告：19 项验收自查逐条列出
+figure.png    78.6 KB   1889 × 1391 px @400 dpi（= 120 × 88 mm）
+result.json             合同字段全部落实，21 项检查全过
+REPORT.md               人读报告：21 项验收自查逐条列出
 EVIDENCE.md             9 个元素（5 实体 + 4 关系）的逐条溯源表
 MANIFEST.json           产物清单与 sha256
 ```
@@ -119,7 +119,7 @@ MANIFEST.json           产物清单与 sha256
              {"kind": "binding", "label": "Binding / interaction"},
              {"kind": "inhibition", "label": "Inhibition"}],
   "provenance": {"version": "1.2.0", "renderer": "matplotlib",
-                 "dpi": 400, "canvas_pt": [340.16, 266.44]},
+                 "dpi": 400, "canvas_pt": [340.16, 250.44]},
   "coverage": {"nodes": 5, "edges": 4, "sourced_nodes": 5, "sourced_edges": 4}
 }
 ```
@@ -132,6 +132,6 @@ MANIFEST.json           产物清单与 sha256
 
 实测：把 `Axin` 节点和那条抑制边从规格里删掉，重跑 `render.py`，图例自动从 3 项变成
 `["Binding / interaction", "Activation"]` 两项，T 形端随之消失，`legend_matches_draw` 仍然通过，
-19 项检查无新增失败——图例不可能与图脱节，因为它不是手写的，而是从**实际绘制的符号**派生。
+21 项检查无新增失败——图例不可能与图脱节，因为它不是手写的，而是从**实际绘制的符号**派生。
 
 图表同理：`group` 列有几种取值，图例就是几项；改数据文件里的值，图跟着变，不需要改规格。
